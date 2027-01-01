@@ -2,11 +2,13 @@
 
 **Use for:** `-`, "subtract", "minus", "take away", "less than", "difference between"
 
-**Command:**
+**Call `calculate` with:**
 
+```json
+{"operation": "subtract", "numbers": ["<start number>", "<number to take away>"]}
 ```
-kotlin calculate.main.kts subtract <start number> <number to take away> [more numbers to take away]
-```
+
+There can be more than one number to take away.
 
 **Order matters.** Put the number you start with first, even when the request says it last.
 
@@ -19,17 +21,17 @@ kotlin calculate.main.kts subtract <start number> <number to take away> [more nu
 
 ## Examples
 
-| Request | Command | Prints |
+| Request | Tool call | Returns |
 |---|---|---|
-| `9 - 5` | `kotlin calculate.main.kts subtract 9 5` | `4` |
-| "subtract 5 from 9" | `kotlin calculate.main.kts subtract 9 5` | `4` |
+| `9 - 5` | `{"operation": "subtract", "numbers": ["9", "5"]}` | `4` |
+| "subtract 5 from 9" | `{"operation": "subtract", "numbers": ["9", "5"]}` | `4` |
 
 ## Edge cases
 
-| Request | Command | Prints |
+| Request | Tool call | Returns |
 |---|---|---|
-| Answer below zero: `5 - 9` | `kotlin calculate.main.kts subtract 5 9` | `-4` |
-| Taking away a negative: `5 - -3` | `kotlin calculate.main.kts subtract 5 -3` | `8` |
-| Three numbers: `10 - 2 - 3` | `kotlin calculate.main.kts subtract 10 2 3` | `5` |
+| Answer below zero: `5 - 9` | `{"operation": "subtract", "numbers": ["5", "9"]}` | `-4` |
+| Taking away a negative: `5 - -3` | `{"operation": "subtract", "numbers": ["5", "-3"]}` | `8` |
+| Three numbers: `10 - 2 - 3` | `{"operation": "subtract", "numbers": ["10", "2", "3"]}` | `5` |
 
 Next: go back to step 4 in [workflow.md](../workflow.md).

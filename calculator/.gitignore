@@ -1,0 +1,9 @@
+# Gradle. To create the wrapper, see "Build the MCP server" in AGENTS.md.
+.gradle/
+build/
+/gradle/wrapper/
+/gradlew
+/gradlew.bat
+
+# Kotlin
+.kotlin/

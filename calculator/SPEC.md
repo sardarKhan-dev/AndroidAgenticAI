@@ -6,7 +6,7 @@ What the calculator accepts, what it refuses and exactly how it replies. If anot
 
 The calculator adds, subtracts and multiplies. Each message holds one calculation with two or more numbers.
 
-The AI reads the request, runs `calculate.main.kts` and replies. The script does all the arithmetic. The AI never works out an answer itself.
+The AI reads the request, calls the `calculate` tool and replies. The tool does all the arithmetic. The AI never works out an answer itself.
 
 ## 2. Numbers
 
@@ -20,7 +20,7 @@ The AI reads the request, runs `calculate.main.kts` and replies. The script does
 | Comma followed by a space | Treat it as a gap between two numbers | `add 2, 3` has the numbers `2` and `3` |
 | Any other comma | Ask what it means | `1,5` |
 
-**Length:** each number can have up to 15 digits. Count the digits on both sides of the decimal point, but not the point or the minus sign. The limit also applies to a step result that goes back into the script.
+**Length:** each number can have up to 15 digits. Count the digits on both sides of the decimal point, but not the point or the minus sign. The limit also applies to a step result that goes back into the tool.
 
 **Minus signs:** a minus sign belongs to the number in these three places. Anywhere else it means subtract.
 
@@ -42,10 +42,10 @@ Every reply is one line of plain text in one of these forms, with nothing before
 
 | Form | When to use it |
 |---|---|
-| `Result: <number>` | The script printed a result. Copy the number exactly. |
+| `Result: <number>` | The tool returned a result. Copy the number exactly, without its quotes. |
 | `Not supported: <reason>` | The request is outside the scope. |
 | `Need input: <question>` | Something is missing or unclear. |
-| `Error: <message>` | The script failed. |
+| `Error: <message>` | The tool failed. |
 
 ### Not supported
 
@@ -79,22 +79,32 @@ Use the first row that matches.
 
 | What happened | Reply |
 |---|---|
-| The script printed a line starting with `Error:` | Copy that line exactly |
-| The script could not run, or printed nothing | `Error: the calculator script did not run` |
+| The tool returned an error | `Error: <message>`, with the tool's message copied exactly |
+| The tool is missing, could not be reached or returned nothing | `Error: the calculator tool did not run` |
 
-## 5. Script
+## 5. Tool
 
+The MCP server has one tool, `calculate`. One call does one operation.
+
+```json
+{ "operation": "subtract", "numbers": ["10", "2", "3"] }
 ```
-kotlin calculate.main.kts <add|subtract|multiply> <number> <number> [more numbers]
-```
 
-- **Success:** prints only the result and exits with code 0. Results are exact, with no rounding, commas or extra zeros.
-- **Failure:** prints one line starting with `Error:` and exits with code 1.
+- **`operation`:** `add`, `subtract` or `multiply`.
+- **`numbers`:** two or more numbers, used from left to right. Put each one in quotes, so that decimals stay exact.
+
+The tool answers in one of two ways:
+
+- **Success:** `{ "ok": true, "result": "5" }`. The result is exact, with no rounding, commas or extra zeros.
+- **Failure:** `{ "ok": false, "error": { "code": "TOO_FEW_NUMBERS", "message": "need at least two numbers" } }`
 
 | Problem | Message |
 |---|---|
-| No operation | `Error: no operation given` |
-| Unknown operation | `Error: unsupported operation: <name>` |
-| Fewer than two numbers | `Error: need at least two numbers` |
-| A value that is not plain digits | `Error: not a number: <value>` |
-| A number with more than 15 digits | `Error: numbers longer than 15 digits are not supported` |
+| A request in the wrong form, such as a number without quotes | `invalid request` |
+| No operation | `no operation given` |
+| Unknown operation | `unsupported operation: <name>` |
+| Fewer than two numbers | `need at least two numbers` |
+| A value that is not plain digits | `not a number: <value>` |
+| A number with more than 15 digits | `numbers longer than 15 digits are not supported` |
+
+The full contract, with the error codes and edge cases, is in [specs/001-core-operations.md](specs/001-core-operations.md).
