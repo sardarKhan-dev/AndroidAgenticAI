@@ -37,7 +37,9 @@ Keep each rule in one file and link to it from the others.
 | `workflow.md` | The steps from message to reply |
 | `operations/` | The wording, tool call and edge cases for each operation |
 | `evals.md` | The tests |
-| `calculate.main.kts` | The old script. It stays until the MCP server passes the same tests. Never use it to answer a message. |
+| `mcp-server/` | The MCP server with the `calculate` tool, and the code that runs the tool tests |
+| `gradlew`, `gradle/`, `settings.gradle.kts` | The build files |
+| `calculate.main.kts` | The old script, now replaced by the MCP server. Never use it to answer a message. |
 
 ## Setup
 
@@ -45,10 +47,36 @@ The calculator needs three parts:
 
 | Part | What it is | Status |
 |---|---|---|
-| MCP server | A Kotlin program that offers the `calculate` tool | Not built yet |
+| MCP server | A Kotlin program that offers the `calculate` tool | Built |
 | Local LLM | Ollama, with a model that can call tools | Not set up yet |
 | Agent program | A Kotlin program that loads these files, talks to the LLM and calls the tool | Not built yet |
 
-Until the MCP server is running, the correct reply to any supported calculation is `Error: the calculator tool did not run`.
+While the `calculate` tool is not connected, the correct reply to any supported calculation is `Error: the calculator tool did not run`.
 
-Another AI tool that supports MCP, such as Cursor, can replace the local LLM and the agent program. Connect it to the MCP server. If it does not load this file by itself, start each chat with: `Read AGENTS.md and follow it.`
+### Build the MCP server
+
+You need Java 17 or newer. On a Mac with Android Studio, you can use the Java inside it. In this folder, run:
+
+```
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew :mcp-server:installDist
+```
+
+You do not start the server yourself. The agent program or AI tool starts it when it needs it.
+
+### Use it from another AI tool
+
+Another AI tool that supports MCP, such as Cursor, can replace the local LLM and the agent program. For Cursor, put this in `.cursor/mcp.json`, with the full path to this folder:
+
+```json
+{
+  "mcpServers": {
+    "calculator": {
+      "command": "/full/path/to/calculator/mcp-server/build/install/mcp-server/bin/mcp-server",
+      "env": { "JAVA_HOME": "/Applications/Android Studio.app/Contents/jbr/Contents/Home" }
+    }
+  }
+}
+```
+
+If the tool does not load this file by itself, start each chat with: `Read AGENTS.md and follow it.`

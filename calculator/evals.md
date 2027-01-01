@@ -6,7 +6,7 @@ In every table, `add 2 3` is short for the request `{"operation": "add", "number
 
 ## How to run them
 
-**Tool tests:** send each request straight to the `calculate` tool, without the AI. `ok` must match, and so must the `result` or the error `message`.
+**Tool tests:** run `./gradlew :mcp-server:test`. It sends each request straight to the `calculate` tool, without the AI. `ok` must match, and so must the `result` or the error `message`. The command reads the table below, so a new row is a new test.
 
 **Question tests:**
 
@@ -126,4 +126,4 @@ Add a row after each run.
 
 | Date | AI tool and model | Tool tests passed | Question tests passed | Failed IDs |
 |---|---|---|---|---|
-| | | /24 | /33 | |
+| 2027-01-01 | MCP server only, no AI | 24/24 | Not run | None |

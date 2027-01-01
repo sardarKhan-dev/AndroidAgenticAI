@@ -6,7 +6,7 @@ The exact contract for `add`, `subtract` and `multiply`: what goes in, what come
 |---|---|
 | **Covers** | The boundary between the agent program and the arithmetic (B3 and B4 in [architecture.md](../architecture.md)) |
 | **Does not cover** | Reading the user's message or wording the reply. Those are in [SPEC.md](../SPEC.md), which is right if the two files disagree. |
-| **Status** | **The MCP server is not built yet.** This is the contract to build it from. Until it passes section 4, `calculate.main.kts` is the only working version of these rules. |
+| **Status** | Built. The server in [mcp-server/](../mcp-server/) follows this contract, and `./gradlew :mcp-server:test` runs every check in section 4. |
 
 ## 1. Request
 
@@ -87,7 +87,8 @@ This is how the MCP server carries the contract.
 |---|---|
 | Tool name | `calculate` |
 | Tool description | `Adds, subtracts or multiplies two or more numbers and returns the exact result. Send each number as a string.` |
-| JSON Schema in section 1 | The tool's `inputSchema` |
+| Tool hints | Read-only, with no access to anything outside the server |
+| JSON Schema in section 1 | The tool's `inputSchema`, without `additionalProperties`. The MCP library cannot publish that line, so the server rejects unknown fields itself. |
 | Request | The `arguments` of a `tools/call` request |
 | Response | `structuredContent`, with the same JSON as text in `content` |
 | `"ok": true` | `isError` is `false` or left out |
@@ -97,7 +98,7 @@ Send every error in the table above as a tool result like this. Do not send it a
 
 ### Command-line form
 
-This is how the old script carries the same contract. Remove this section together with `calculate.main.kts`, once the MCP server passes section 4.
+This is how the old script carries the same contract. Remove this section together with `calculate.main.kts`.
 
 | JSON | Command line |
 |---|---|
