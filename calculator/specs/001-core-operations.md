@@ -4,9 +4,9 @@ The exact contract for `add`, `subtract` and `multiply`: what goes in, what come
 
 | | |
 |---|---|
-| **Covers** | The boundary between the LLM and the arithmetic (B2 and B3 in [architecture.md](../architecture.md)) |
+| **Covers** | The boundary between the agent program and the arithmetic (B3 and B4 in [architecture.md](../architecture.md)) |
 | **Does not cover** | Reading the user's message or wording the reply. Those are in [SPEC.md](../SPEC.md), which is right if the two files disagree. |
-| **Status** | `calculate.main.kts` follows these rules today through command-line arguments. **The JSON form is not built yet.** It is the contract for when the script becomes a tool, such as in an MCP server. |
+| **Status** | **The MCP server is not built yet.** This is the contract to build it from. Until it passes section 4, `calculate.main.kts` is the only working version of these rules. |
 
 ## 1. Request
 
@@ -77,9 +77,27 @@ Check in this order and return only the first error found.
 
 The last two are checked together, one number at a time from left to right.
 
+Our own code makes these checks, not the MCP library, so the codes and messages always match this table.
+
+### MCP form
+
+This is how the MCP server carries the contract.
+
+| Contract | MCP |
+|---|---|
+| Tool name | `calculate` |
+| Tool description | `Adds, subtracts or multiplies two or more numbers and returns the exact result. Send each number as a string.` |
+| JSON Schema in section 1 | The tool's `inputSchema` |
+| Request | The `arguments` of a `tools/call` request |
+| Response | `structuredContent`, with the same JSON as text in `content` |
+| `"ok": true` | `isError` is `false` or left out |
+| `"ok": false` | `isError` is `true` |
+
+Send every error in the table above as a tool result like this. Do not send it as an MCP protocol error, which the LLM may never see.
+
 ### Command-line form
 
-This is how the same contract works in the script today.
+This is how the old script carries the same contract. Remove this section together with `calculate.main.kts`, once the MCP server passes section 4.
 
 | JSON | Command line |
 |---|---|
@@ -175,13 +193,15 @@ Every row must match exactly.
 | ERR-10 | Upper case | `{"operation": "ADD", "numbers": ["1", "2"]}` | `UNSUPPORTED_OPERATION` | `unsupported operation: ADD` |
 | ERR-11 | No operation | `{}` | `NO_OPERATION` | `no operation given` |
 
-These three can only be tested once the JSON form exists:
+These three can only be tested on the MCP server, because the command line has no JSON:
 
 | ID | Checks | Request | Code | Message |
 |---|---|---|---|---|
 | ERR-12 | Number not in quotes | `{"operation": "add", "numbers": [0.1, 0.2]}` | `INVALID_REQUEST` | `invalid request` |
 | ERR-13 | NaN not in quotes | `{"operation": "add", "numbers": [NaN, "1"]}` | `INVALID_REQUEST` | `invalid request` |
 | ERR-14 | Unknown field | `{"operation": "add", "numbers": ["1", "2"], "round": 2}` | `INVALID_REQUEST` | `invalid request` |
+
+ERR-13 is not valid JSON, so the MCP library may reject it before it reaches the tool. That also passes, as long as no result comes back.
 
 ### Done when
 
