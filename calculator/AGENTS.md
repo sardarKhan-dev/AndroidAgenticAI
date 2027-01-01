@@ -38,7 +38,7 @@ Keep each rule in one file and link to it from the others.
 | `operations/` | The wording, tool call and edge cases for each operation |
 | `evals.md` | The tests |
 | `mcp-server/` | The MCP server with the `calculate` tool, and the code that runs the tool tests |
-| `gradlew`, `gradle/`, `settings.gradle.kts` | The build files |
+| `build.gradle.kts`, `settings.gradle.kts` | The build files |
 | `calculate.main.kts` | The old script, now replaced by the MCP server. Never use it to answer a message. |
 
 ## Setup
@@ -55,10 +55,21 @@ While the `calculate` tool is not connected, the correct reply to any supported 
 
 ### Build the MCP server
 
-You need Java 17 or newer. On a Mac with Android Studio, you can use the Java inside it. In this folder, run:
+You need Java 17 or newer. On a Mac with Android Studio, you can use the Java inside it:
 
 ```
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+```
+
+The Gradle wrapper is not in git. After you clone the project, [install Gradle](https://gradle.org/install/) and create the wrapper once, in this folder:
+
+```
+gradle wrapper
+```
+
+Then build the server:
+
+```
 ./gradlew :mcp-server:installDist
 ```
 

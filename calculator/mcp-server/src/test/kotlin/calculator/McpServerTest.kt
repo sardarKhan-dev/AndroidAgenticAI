@@ -1,13 +1,5 @@
 package calculator
 
-import java.io.File
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit.SECONDS
-import kotlin.concurrent.thread
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -19,6 +11,7 @@ import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.TestInstance
+import java.io.File
 
 /**
  * Starts the real server and talks to it over stdin and stdout, as an AI tool does.
@@ -36,7 +29,10 @@ class McpServerTest {
     @Test
     fun `offers one tool, as the contract describes it`() {
         val tool = server.request("tools/list", "{}")["tools"]!!.jsonArray.single().jsonObject
-        val schema = contract.readText().substringAfter("### JSON Schema").substringAfter("```json").substringBefore("```")
+        val schema = contract.readText()
+            .substringAfter("### JSON Schema")
+            .substringAfter("```json")
+            .substringBefore("```")
 
         assertEquals(rows(contract, "Tool name").single()[1], tool["name"]!!.jsonPrimitive.content)
         assertEquals(rows(contract, "Tool description").single()[1], tool["description"]!!.jsonPrimitive.content)
@@ -89,69 +85,3 @@ class McpServerTest {
         assertEquals(json("""{"ok": true, "result": "5"}"""), server.calculate(fullRequest("add 2 3")))
     }
 }
-
-/** The server in its own process. Every message is one line of JSON. */
-private class ServerProcess {
-    private val process = ProcessBuilder(
-        "${System.getProperty("java.home")}/bin/java",
-        "-cp",
-        System.getProperty("java.class.path"),
-        "calculator.MainKt",
-    ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-    private val input = process.outputStream.bufferedWriter()
-    private val output = LinkedBlockingQueue<String>()
-    private var lastId = 0
-
-    init {
-        thread(isDaemon = true) { process.inputStream.bufferedReader().forEachLine(output::put) }
-        val client = """{"name": "test", "version": "1"}"""
-        request("initialize", """{"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": $client}""")
-        send("""{"jsonrpc": "2.0", "method": "notifications/initialized"}""")
-    }
-
-    fun request(method: String, params: String): JsonObject =
-        reply(method, params).let { it["result"]?.jsonObject ?: error("protocol error: $it") }
-
-    fun reply(method: String, params: String): JsonObject {
-        val id = ++lastId
-        send("""{"jsonrpc": "2.0", "id": $id, "method": "$method", "params": $params}""")
-        val line = output.poll(20, SECONDS) ?: error("no answer to $method $params")
-        return json(line).also { assertEquals(id, it["id"]!!.jsonPrimitive.int) }
-    }
-
-    /** Calls the tool and returns its answer, after checking that the text and the error flag agree with it. */
-    fun calculate(arguments: String): JsonObject {
-        val result = request("tools/call", """{"name": "calculate", "arguments": $arguments}""")
-        val answer = result["structuredContent"]!!.jsonObject
-        assertEquals(answer, json(result["content"]!!.jsonArray.single().jsonObject["text"]!!.jsonPrimitive.content))
-        assertEquals(!answer["ok"]!!.jsonPrimitive.boolean, result["isError"]?.jsonPrimitive?.boolean ?: false)
-        return answer
-    }
-
-    /** Closes the input and reports whether the server then stopped by itself. */
-    fun stop(): Boolean {
-        input.close()
-        return process.waitFor(10, SECONDS).also { process.destroyForcibly() }
-    }
-
-    private fun send(message: String) {
-        input.write(message)
-        input.newLine()
-        input.flush()
-    }
-}
-
-private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
-
-/** Turns the short form in evals.md, such as `add 2 3`, into the full request. */
-private fun fullRequest(text: String): String {
-    if (text.startsWith("{")) return text
-    val words = text.split(" ")
-    return """{"operation": "${words.first()}", "numbers": [${words.drop(1).joinToString { "\"$it\"" }}]}"""
-}
-
-/** The table rows in a Markdown file whose first cell starts with [id]. */
-private fun rows(file: File, id: String): List<List<String>> = file.readLines()
-    .filter { it.startsWith("| $id") }
-    .map { row -> row.removeSurrounding("|").split("|").map { it.trim().removeSurrounding("`") } }
-    .ifEmpty { error("no $id rows in $file") }

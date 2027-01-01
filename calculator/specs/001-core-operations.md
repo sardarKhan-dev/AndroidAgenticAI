@@ -77,7 +77,7 @@ Check in this order and return only the first error found.
 
 The last two are checked together, one number at a time from left to right.
 
-Our own code makes these checks, not the MCP library, so the codes and messages always match this table.
+Our own code makes these checks, not the MCP library, so the codes always match this table. The messages are in [strings.properties](../mcp-server/src/main/resources/calculator/strings.properties), where they can be translated. The codes never change with the language.
 
 ### MCP form
 
